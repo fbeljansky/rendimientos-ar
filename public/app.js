@@ -575,6 +575,7 @@ function setupTabs() {
       document.getElementById('tab-lecaps').style.display = target === 'lecaps' ? '' : 'none';
       document.getElementById('tab-cer').style.display = target === 'cer' ? '' : 'none';
       document.getElementById('tab-inflacion').style.display = target === 'inflacion' ? '' : 'none';
+      document.getElementById('tab-simulador').style.display = target === 'simulador' ? '' : 'none';
       document.getElementById('tab-soberanos').style.display = 'none';
 
       const hero = document.getElementById('hero');
@@ -608,6 +609,10 @@ function setupTabs() {
         if (!document.getElementById('inflacion-chart').hasChildNodes()) {
           loadInflacion();
         }
+      } else if (target === 'simulador') {
+        hero.querySelector('h1').textContent = 'Simulador de Rendimiento Real';
+        hero.querySelector('p').textContent = 'Ingresá un monto y plazo para ver cuánto ganás o perdés en términos reales, descontando la inflación.';
+        loadSimulador();
       } else {
         hero.querySelector('h1').textContent = '';
         hero.querySelector('p').textContent = '';
@@ -642,6 +647,8 @@ function setupTabs() {
     document.getElementById('tab-plazofijoperiodico').style.display = 'none';
     document.getElementById('tab-lecaps').style.display = 'none';
     document.getElementById('tab-cer').style.display = 'none';
+    document.getElementById('tab-inflacion').style.display = 'none';
+    document.getElementById('tab-simulador').style.display = 'none';
     document.getElementById('tab-hipotecarios').style.display = 'none';
     document.getElementById('tab-ons').style.display = 'none';
     document.getElementById('tab-soberanos').style.display = 'none';
@@ -678,6 +685,7 @@ function setupTabs() {
       plazofijoperiodico: 'Plazo Fijo Periódico',
       lecaps: 'LECAPs y BONCAPs',
       hipotecarios: 'Hipotecarios UVA',
+      simulador: 'Simulador de Rendimiento Real',
       bcra: 'Indicadores BCRA',
       dolar: 'Dolar',
       pix: 'PIX Brasil',
@@ -720,6 +728,7 @@ function setupTabs() {
       document.getElementById('tab-lecaps').style.display = target === 'lecaps' ? '' : 'none';
       document.getElementById('tab-cer').style.display = target === 'cer' ? '' : 'none';
       document.getElementById('tab-inflacion').style.display = target === 'inflacion' ? '' : 'none';
+      document.getElementById('tab-simulador').style.display = target === 'simulador' ? '' : 'none';
     } else {
       document.getElementById('tab-billeteras').style.display = '';
       document.getElementById('tab-plazofijo').style.display = 'none';
@@ -727,6 +736,7 @@ function setupTabs() {
       document.getElementById('tab-lecaps').style.display = 'none';
       document.getElementById('tab-cer').style.display = 'none';
       document.getElementById('tab-inflacion').style.display = 'none';
+      document.getElementById('tab-simulador').style.display = 'none';
     }
     // Restore hero
     const activeSubtab = document.querySelector('.subnav-tab.active');
@@ -745,6 +755,9 @@ function setupTabs() {
     } else if (activeSubtab && activeSubtab.dataset.tab === 'inflacion') {
       hero.querySelector('h1').textContent = 'Comparador';
       hero.querySelector('p').textContent = 'Compará el rendimiento mensual de tus inversiones contra la inflación.';
+    } else if (activeSubtab && activeSubtab.dataset.tab === 'simulador') {
+      hero.querySelector('h1').textContent = 'Simulador de Rendimiento Real';
+      hero.querySelector('p').textContent = 'Ingresá un monto y plazo para ver cuánto ganás o perdés en términos reales, descontando la inflación.';
     } else {
       hero.querySelector('h1').textContent = '';
       hero.querySelector('p').textContent = '';
@@ -888,6 +901,7 @@ function setupTabs() {
   else if (initialHash === 'lecaps') { switchToArs(); document.querySelector('.subnav-tab[data-tab="lecaps"]')?.click(); }
   else if (initialHash === 'cer') { switchToArs(); document.querySelector('.subnav-tab[data-tab="cer"]')?.click(); }
   else if (initialHash === 'comparador' || initialHash === 'inflacion') { switchToArs(); document.querySelector('.subnav-tab[data-tab="inflacion"]')?.click(); }
+  else if (initialHash === 'simulador') { switchToArs(); document.querySelector('.subnav-tab[data-tab="simulador"]')?.click(); }
   else if (initialHash === 'hipotecarios') switchToHipotecarios();
   else if (initialHash === 'dolar') switchToDolar();
   else if (initialHash === 'pix') switchToPix();
@@ -910,6 +924,7 @@ function setupTabs() {
     else if (h === 'lecaps') { switchToArs(); document.querySelector('.subnav-tab[data-tab="lecaps"]')?.click(); }
     else if (h === 'cer') { switchToArs(); document.querySelector('.subnav-tab[data-tab="cer"]')?.click(); }
     else if (h === 'comparador' || h === 'inflacion') { switchToArs(); document.querySelector('.subnav-tab[data-tab="inflacion"]')?.click(); }
+    else if (h === 'simulador') { switchToArs(); document.querySelector('.subnav-tab[data-tab="simulador"]')?.click(); }
     else if (h === 'hipotecarios') switchToHipotecarios();
     else if (h === 'dolar') switchToDolar();
     else if (h === 'pix') switchToPix();
@@ -2639,7 +2654,7 @@ async function loadHotMovers() {
   }
 }
 
-// ─── Comparador ───
+// ─── Comparador + Simulador ───
 
 let _inflacionData = null;
 let _inflacionSelected = {}; // { productId: bool }
@@ -2653,6 +2668,113 @@ function tirToMonthly(tir) {
   return (Math.pow(1 + tir / 100, 30 / 365) - 1) * 100;
 }
 
+// Fetch and normalize all investment products (shared by Comparador and Simulador).
+// Results are cached in _inflacionData after the first call.
+async function fetchAllProducts() {
+  if (_inflacionData) return _inflacionData;
+
+  const [inflRes, pfRes, pfPeriodicoRes, fciRes, configRes, lecapsRes] = await Promise.all([
+    fetch('https://api.argentinadatos.com/v1/finanzas/indices/inflacion'),
+    fetch('https://api.argentinadatos.com/v1/finanzas/tasas/plazoFijo'),
+    fetch('https://api.argentinadatos.com/v1/finanzas/tasas/plazoFijoUvaPagoPeriodico').catch(() => null),
+    fetch('/api/fci'),
+    fetch('/api/config'),
+    fetch('/api/lecaps').then(r => r.ok ? r.json() : { data: [] }).catch(() => ({ data: [] })),
+  ]);
+
+  const inflData = await inflRes.json();
+  const pfData = await pfRes.json();
+  const pfPeriodicoData = pfPeriodicoRes ? await pfPeriodicoRes.json() : [];
+  const fciData = await fciRes.json();
+  const config = await configRes.json();
+
+  const lastInflacion = inflData[inflData.length - 1];
+  const inflMensual = lastInflacion.valor;
+  const inflFecha = lastInflacion.fecha;
+
+  const products = [];
+  const AR_FLAG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><rect width="18" height="6" fill="#74acdf"/><rect y="6" width="18" height="6" fill="#fff"/><rect y="12" width="18" height="6" fill="#74acdf"/><circle cx="9" cy="9" r="2" fill="#f6b40e"/></svg>');
+
+  // Billeteras (sin especiales)
+  const billeteras = (config.garantizados || []).filter(g => g.activo);
+  for (const b of billeteras) {
+    products.push({
+      id: 'bil-' + b.id, name: b.nombre, tna: b.tna, monthly: tnaToMonthly(b.tna),
+      category: 'billeteras', logo: b.logo, logoBg: b.logo_bg, logoSrc: getLogoForItem(b)
+    });
+  }
+
+  // Plazo Fijo - all banks
+  const pfAll = [...pfData].sort((a, b) => (b.tnaClientes || 0) - (a.tnaClientes || 0));
+  for (const pf of pfAll) {
+    const tna = (pf.tnaClientes || 0) * 100;
+    if (tna <= 0) continue;
+    const displayName = formatBankName(pf.entidad);
+    const initials = displayName.replace(/^Banco\s*/i, '').substring(0, 2).toUpperCase();
+    products.push({
+      id: 'pf-' + pf.entidad, name: displayName, tna, monthly: tnaToMonthly(tna),
+      category: 'plazofijo', logo: initials, logoBg: stringToColor(pf.entidad),
+      logoSrc: PLAZO_FIJO_LOGOS[displayName] || pf.logo || null
+    });
+  }
+
+  // Plazo Fijo Periódico (UVA)
+  const bna = Array.isArray(pfPeriodicoData) ? pfPeriodicoData.find(item => item?.id === 'bna' || /naci[oó]n/i.test(item?.entidad || '')) : null;
+  const tasasUva = Array.isArray(bna?.tasas) ? bna.tasas : [];
+  for (const tramo of tasasUva) {
+    const tna = typeof tramo.tna === 'number' ? tramo.tna * 100 : parseFloat(tramo.tna) || 0;
+    if (tna <= 0) continue;
+    const plazo = tramo.plazoMinDias ? `${tramo.plazoMinDias}d` : '';
+    products.push({
+      id: 'pfp-' + (tramo.plazoMinDias || 0), name: `BNA UVA ${plazo}`, tna, monthly: inflMensual + tnaToMonthly(tna),
+      category: 'pfperiodico', logo: 'BN', logoBg: stringToColor('Banco Nación UVA'),
+      logoSrc: PLAZO_FIJO_LOGOS['Banco Nación'] || null
+    });
+  }
+
+  // FCIs - all from config with live TNA
+  const configFcis = (config.fcis || []).filter(f => f.activo);
+  const fciList = (fciData.data || fciData || []);
+  const fciMap = {};
+  for (const f of fciList) fciMap[f.nombre] = f;
+  for (const cf of configFcis) {
+    const live = fciMap[cf.nombre];
+    if (!live || live.tna <= 0) continue;
+    const entidad = live.entidad || cf.entidad || cf.nombre;
+    products.push({
+      id: 'fci-' + cf.id, name: cf.nombre, tna: live.tna, monthly: tnaToMonthly(live.tna),
+      category: 'fcis', logo: entidad.substring(0, 2).toUpperCase(),
+      logoBg: stringToColor(entidad), logoSrc: getLogoForEntity(entidad)
+    });
+  }
+
+  // LECAPs / BONCAPs
+  const lecaps = config.lecaps;
+  const livePrices = {};
+  for (const item of (lecapsRes.data || [])) livePrices[item.symbol] = item.price;
+  if (lecaps && lecaps.letras) {
+    const today = new Date();
+    const settlement = typeof getSettlementDate === 'function' ? getSettlementDate(today) : today;
+    for (const l of lecaps.letras.filter(l => l.activo)) {
+      const precio = livePrices[l.ticker] || l.precio;
+      if (!precio || precio <= 0) continue;
+      const vto = parseLocalDate(l.fecha_vencimiento);
+      const dias = Math.max(1, Math.round((vto - settlement) / (1000 * 60 * 60 * 24)));
+      if (dias <= 0) continue;
+      const ganancia = l.pago_final / precio;
+      const tir = (Math.pow(ganancia, 365 / dias) - 1) * 100;
+      products.push({
+        id: 'lecap-' + l.ticker, name: l.ticker + (l.tipo === 'BONCAP' ? ' (BONCAP)' : ''),
+        tna: tir, monthly: tirToMonthly(tir),
+        category: 'lecaps', logo: l.ticker.slice(0, 2), logoBg: '#1a5276', logoSrc: AR_FLAG
+      });
+    }
+  }
+
+  _inflacionData = { inflMensual, inflFecha, products };
+  return _inflacionData;
+}
+
 async function loadInflacion() {
   const chart = document.getElementById('inflacion-chart');
   const togglesEl = document.getElementById('inflacion-toggles');
@@ -2660,105 +2782,7 @@ async function loadInflacion() {
   chart.innerHTML = '<div class="loading"><div class="loading-spinner"></div><p>Cargando datos...</p></div>';
 
   try {
-    const [inflRes, pfRes, pfPeriodicoRes, fciRes, configRes, lecapsRes] = await Promise.all([
-      fetch('https://api.argentinadatos.com/v1/finanzas/indices/inflacion'),
-      fetch('https://api.argentinadatos.com/v1/finanzas/tasas/plazoFijo'),
-      fetch('https://api.argentinadatos.com/v1/finanzas/tasas/plazoFijoUvaPagoPeriodico').catch(() => null),
-      fetch('/api/fci'),
-      fetch('/api/config'),
-      fetch('/api/lecaps').then(r => r.ok ? r.json() : { data: [] }).catch(() => ({ data: [] })),
-    ]);
-
-    const inflData = await inflRes.json();
-    const pfData = await pfRes.json();
-    const pfPeriodicoData = pfPeriodicoRes ? await pfPeriodicoRes.json() : [];
-    const fciData = await fciRes.json();
-    const config = await configRes.json();
-
-    const lastInflacion = inflData[inflData.length - 1];
-    const inflMensual = lastInflacion.valor;
-    const inflFecha = lastInflacion.fecha;
-
-    const products = [];
-    const AR_FLAG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><rect width="18" height="6" fill="#74acdf"/><rect y="6" width="18" height="6" fill="#fff"/><rect y="12" width="18" height="6" fill="#74acdf"/><circle cx="9" cy="9" r="2" fill="#f6b40e"/></svg>');
-
-    // Billeteras (sin especiales)
-    const billeteras = (config.garantizados || []).filter(g => g.activo);
-    for (const b of billeteras) {
-      products.push({
-        id: 'bil-' + b.id, name: b.nombre, tna: b.tna, monthly: tnaToMonthly(b.tna),
-        category: 'billeteras', logo: b.logo, logoBg: b.logo_bg, logoSrc: getLogoForItem(b)
-      });
-    }
-
-    // Plazo Fijo - all banks
-    const pfAll = [...pfData].sort((a, b) => (b.tnaClientes || 0) - (a.tnaClientes || 0));
-    for (const pf of pfAll) {
-      const tna = (pf.tnaClientes || 0) * 100;
-      if (tna <= 0) continue;
-      const displayName = formatBankName(pf.entidad);
-      const initials = displayName.replace(/^Banco\s*/i, '').substring(0, 2).toUpperCase();
-      products.push({
-        id: 'pf-' + pf.entidad, name: displayName, tna, monthly: tnaToMonthly(tna),
-        category: 'plazofijo', logo: initials, logoBg: stringToColor(pf.entidad),
-        logoSrc: PLAZO_FIJO_LOGOS[displayName] || pf.logo || null
-      });
-    }
-
-    // Plazo Fijo Periódico (UVA)
-    const bna = Array.isArray(pfPeriodicoData) ? pfPeriodicoData.find(item => item?.id === 'bna' || /naci[oó]n/i.test(item?.entidad || '')) : null;
-    const tasasUva = Array.isArray(bna?.tasas) ? bna.tasas : [];
-    for (const tramo of tasasUva) {
-      const tna = typeof tramo.tna === 'number' ? tramo.tna * 100 : parseFloat(tramo.tna) || 0;
-      if (tna <= 0) continue;
-      const plazo = tramo.plazoMinDias ? `${tramo.plazoMinDias}d` : '';
-      products.push({
-        id: 'pfp-' + (tramo.plazoMinDias || 0), name: `BNA UVA ${plazo}`, tna, monthly: inflMensual + tnaToMonthly(tna),
-        category: 'pfperiodico', logo: 'BN', logoBg: stringToColor('Banco Nación UVA'),
-        logoSrc: PLAZO_FIJO_LOGOS['Banco Nación'] || null
-      });
-    }
-
-    // FCIs - all from config with live TNA
-    const configFcis = (config.fcis || []).filter(f => f.activo);
-    const fciList = (fciData.data || fciData || []);
-    const fciMap = {};
-    for (const f of fciList) fciMap[f.nombre] = f;
-    for (const cf of configFcis) {
-      const live = fciMap[cf.nombre];
-      if (!live || live.tna <= 0) continue;
-      const entidad = live.entidad || cf.entidad || cf.nombre;
-      products.push({
-        id: 'fci-' + cf.id, name: cf.nombre, tna: live.tna, monthly: tnaToMonthly(live.tna),
-        category: 'fcis', logo: entidad.substring(0, 2).toUpperCase(),
-        logoBg: stringToColor(entidad), logoSrc: getLogoForEntity(entidad)
-      });
-    }
-
-    // LECAPs / BONCAPs
-    const lecaps = config.lecaps;
-    const livePrices = {};
-    for (const item of (lecapsRes.data || [])) livePrices[item.symbol] = item.price;
-    if (lecaps && lecaps.letras) {
-      const today = new Date();
-      const settlement = typeof getSettlementDate === 'function' ? getSettlementDate(today) : today;
-      for (const l of lecaps.letras.filter(l => l.activo)) {
-        const precio = livePrices[l.ticker] || l.precio;
-        if (!precio || precio <= 0) continue;
-        const vto = parseLocalDate(l.fecha_vencimiento);
-        const dias = Math.max(1, Math.round((vto - settlement) / (1000 * 60 * 60 * 24)));
-        if (dias <= 0) continue;
-        const ganancia = l.pago_final / precio;
-        const tir = (Math.pow(ganancia, 365 / dias) - 1) * 100;
-        products.push({
-          id: 'lecap-' + l.ticker, name: l.ticker + (l.tipo === 'BONCAP' ? ' (BONCAP)' : ''),
-          tna: tir, monthly: tirToMonthly(tir),
-          category: 'lecaps', logo: l.ticker.slice(0, 2), logoBg: '#1a5276', logoSrc: AR_FLAG
-        });
-      }
-    }
-
-    _inflacionData = { inflMensual, inflFecha, products };
+    const { inflMensual, inflFecha, products } = await fetchAllProducts();
 
     // Default: all billeteras selected
     _inflacionSelected = {};
@@ -2776,6 +2800,345 @@ async function loadInflacion() {
     console.error('Comparador error:', e);
     chart.innerHTML = '<div class="loading">Error al cargar datos.</div>';
   }
+}
+
+// ─── Simulador de Rendimiento Real ───
+
+let _simState = { days: 30, inflSrc: 'last', customInfl: null, usdNow: null, usdEnd: null };
+
+const SIM_CAT_LABELS = {
+  billeteras: 'Billetera',
+  plazofijo: 'Plazo Fijo',
+  pfperiodico: 'PF Periódico',
+  fcis: 'FCI',
+  lecaps: 'LECAP/BONCAP',
+  usd: 'Dólar',
+};
+
+async function loadSimulador() {
+  const inputsEl = document.getElementById('simulador-inputs');
+  const resultsEl = document.getElementById('simulador-results');
+  if (!inputsEl) return;
+
+  resultsEl.innerHTML = '<div class="loading"><div class="loading-spinner"></div><p>Cargando datos...</p></div>';
+
+  // Fetch productos + cotización dólar en paralelo
+  let data, cotizData;
+  try {
+    [data, cotizData] = await Promise.all([
+      fetchAllProducts(),
+      fetch('/api/cotizaciones').then(r => r.ok ? r.json() : null).catch(() => null),
+    ]);
+  } catch (e) {
+    resultsEl.innerHTML = '<div class="loading">Error al cargar datos. Intentá de nuevo.</div>';
+    return;
+  }
+
+  // Obtener el mejor precio de dólar disponible (CCL > MEP > oficial)
+  const cclRate = cotizData?.ccl?.price || cotizData?.mep?.price || cotizData?.oficial?.price || null;
+  const usdLabel = cotizData?.ccl ? 'CCL' : cotizData?.mep ? 'MEP' : cotizData?.oficial ? 'Oficial' : null;
+
+  // Pre-llenar estado si es la primera vez
+  if (cclRate && _simState.usdNow === null) {
+    _simState.usdNow = Math.round(cclRate);
+    _simState.usdEnd = Math.round(cclRate);
+  }
+
+  // Render del formulario solo la primera vez
+  if (!inputsEl.hasChildNodes()) {
+    const inflMensual = data.inflMensual;
+    const usdNowVal = _simState.usdNow || '';
+    const usdEndVal = _simState.usdEnd || '';
+
+    inputsEl.innerHTML = `
+      <div class="simulador-form">
+        <div class="simulador-field">
+          <label class="simulador-label" for="sim-monto">Monto a invertir</label>
+          <div class="simulador-input-wrap">
+            <span class="simulador-prefix">$</span>
+            <input type="number" id="sim-monto" class="simulador-input" value="500000" min="0" step="1000">
+          </div>
+        </div>
+        <div class="simulador-field">
+          <label class="simulador-label">Plazo</label>
+          <div class="simulador-pills" id="sim-term-pills">
+            <button class="sim-pill active" data-days="30">30d</button>
+            <button class="sim-pill" data-days="60">60d</button>
+            <button class="sim-pill" data-days="90">90d</button>
+            <button class="sim-pill" data-days="180">180d</button>
+            <button class="sim-pill" data-days="custom">Otro</button>
+          </div>
+          <input type="number" id="sim-custom-days" class="simulador-input simulador-custom-input" placeholder="Días" min="1" max="730" style="display:none">
+        </div>
+        <div class="simulador-field">
+          <label class="simulador-label">Inflación mensual</label>
+          <div class="simulador-pills" id="sim-infl-pills">
+            <button class="sim-pill active" data-infl="last">${inflMensual}% (INDEC)</button>
+            <button class="sim-pill" data-infl="custom">Personalizada</button>
+          </div>
+          <input type="number" id="sim-custom-infl" class="simulador-input simulador-custom-input" placeholder="% mensual" step="0.1" min="0" style="display:none">
+        </div>
+        <div class="simulador-field simulador-field-usd">
+          <label class="simulador-label">
+            USD${usdLabel ? ` <span class="sim-usd-badge">${usdLabel}</span>` : ''} <span class="sim-usd-optional">(opcional)</span>
+          </label>
+          <div class="sim-usd-row">
+            <div class="simulador-input-wrap sim-usd-wrap">
+              <span class="simulador-prefix sim-usd-prefix">Hoy</span>
+              <input type="number" id="sim-usd-now" class="simulador-input sim-usd-input" value="${usdNowVal}" placeholder="—" step="1" min="1">
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sim-usd-arrow"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            <div class="simulador-input-wrap sim-usd-wrap">
+              <span class="simulador-prefix sim-usd-prefix">Al vencer</span>
+              <input type="number" id="sim-usd-end" class="simulador-input sim-usd-input" value="${usdEndVal}" placeholder="—" step="1" min="1">
+            </div>
+          </div>
+        </div>
+        <button id="sim-run" class="sim-run-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Simular
+        </button>
+      </div>
+    `;
+
+    // Term pills
+    const termPills = inputsEl.querySelectorAll('#sim-term-pills .sim-pill');
+    const customDaysInput = inputsEl.querySelector('#sim-custom-days');
+    termPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        termPills.forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        if (pill.dataset.days === 'custom') {
+          customDaysInput.style.display = '';
+          customDaysInput.focus();
+          _simState.days = parseInt(customDaysInput.value, 10) || null;
+        } else {
+          customDaysInput.style.display = 'none';
+          _simState.days = parseInt(pill.dataset.days, 10);
+          runSimulation();
+        }
+      });
+    });
+    customDaysInput.addEventListener('change', () => {
+      _simState.days = parseInt(customDaysInput.value, 10) || null;
+    });
+
+    // Inflation pills
+    const inflPills = inputsEl.querySelectorAll('#sim-infl-pills .sim-pill');
+    const customInflInput = inputsEl.querySelector('#sim-custom-infl');
+    inflPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        inflPills.forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        _simState.inflSrc = pill.dataset.infl;
+        if (pill.dataset.infl === 'custom') {
+          customInflInput.style.display = '';
+          customInflInput.focus();
+        } else {
+          customInflInput.style.display = 'none';
+          runSimulation();
+        }
+      });
+    });
+    customInflInput.addEventListener('change', () => {
+      _simState.customInfl = parseFloat(customInflInput.value) || 0;
+      runSimulation();
+    });
+
+    // USD inputs (debounced para no re-simular en cada tecla)
+    let _usdTimer;
+    const usdNowInput = inputsEl.querySelector('#sim-usd-now');
+    const usdEndInput = inputsEl.querySelector('#sim-usd-end');
+    const onUsdChange = () => {
+      clearTimeout(_usdTimer);
+      _simState.usdNow = parseFloat(usdNowInput.value) || null;
+      _simState.usdEnd = parseFloat(usdEndInput.value) || null;
+      _usdTimer = setTimeout(runSimulation, 400);
+    };
+    usdNowInput.addEventListener('input', onUsdChange);
+    usdEndInput.addEventListener('input', onUsdChange);
+
+    // Simulate button
+    inputsEl.querySelector('#sim-run').addEventListener('click', runSimulation);
+
+    // Re-run on monto change (debounced)
+    let _montoTimer;
+    inputsEl.querySelector('#sim-monto').addEventListener('input', () => {
+      clearTimeout(_montoTimer);
+      _montoTimer = setTimeout(runSimulation, 400);
+    });
+  }
+
+  runSimulation();
+}
+
+function runSimulation() {
+  if (!_inflacionData) return;
+
+  const montoInput = document.getElementById('sim-monto');
+  const customDaysInput = document.getElementById('sim-custom-days');
+  const customInflInput = document.getElementById('sim-custom-infl');
+  const resultsEl = document.getElementById('simulador-results');
+  if (!resultsEl) return;
+
+  const amount = Math.max(0, parseFloat(montoInput?.value) || 0);
+  const days = _simState.days || parseInt(customDaysInput?.value, 10) || 30;
+  const inflMonthly = _simState.inflSrc === 'custom'
+    ? (parseFloat(customInflInput?.value) || 0)
+    : _inflacionData.inflMensual;
+
+  if (amount <= 0 || days <= 0) {
+    resultsEl.innerHTML = '<p class="sim-empty">Ingresá un monto y plazo válidos.</p>';
+    return;
+  }
+
+  // Inflación compuesta acumulada en el período
+  const inflFactor = Math.pow(1 + inflMonthly / 100, days / 30) - 1;
+  const inflAmount = amount * inflFactor;
+
+  const { products } = _inflacionData;
+
+  const results = products.map(p => {
+    let nominalGain;
+    if (p.category === 'billeteras' || p.category === 'fcis') {
+      // Capitalización diaria (billeteras y MM funds acreditan diario)
+      nominalGain = amount * (Math.pow(1 + p.tna / 100 / 365, days) - 1);
+    } else if (p.category === 'lecaps') {
+      // TIR compuesta anual (precio implícito de mercado)
+      nominalGain = amount * (Math.pow(1 + p.tna / 100, days / 365) - 1);
+    } else {
+      // Plazo fijo (simple, convención 365 días) y PF Periódico
+      nominalGain = amount * (p.tna / 100) * (days / 365);
+    }
+    const realGain = nominalGain - inflAmount;
+    return { ...p, nominalGain, inflAmount, realGain, verdict: realGain >= 0 };
+  });
+
+  // Rendimiento en USD: cuánto ganó/perdió en términos de dólares cada instrumento ARS.
+  // Si el dólar baja 10% y el instrumento da 0%, el inversor "ganó" ~11% en USD
+  // porque sus ARS compran más dólares al final.
+  // Fórmula: (1 + nominalReturn) × (usdNow / usdEnd) − 1
+  const usdNow = parseFloat(document.getElementById('sim-usd-now')?.value) || _simState.usdNow;
+  const usdEnd = parseFloat(document.getElementById('sim-usd-end')?.value) || _simState.usdEnd;
+  const hasUsd = usdNow > 0 && usdEnd > 0;
+  if (hasUsd) {
+    for (const r of results) {
+      const nominalReturn = r.nominalGain / amount;
+      r.usdReturn = ((1 + nominalReturn) * (usdNow / usdEnd) - 1) * 100;
+    }
+  }
+
+  results.sort((a, b) => b.realGain - a.realGain);
+
+  renderSimuladorResults(results, { amount, days, inflMonthly, inflFactor, usdNow: hasUsd ? usdNow : null, usdEnd: hasUsd ? usdEnd : null });
+
+  const srcEl = document.getElementById('simulador-source');
+  if (srcEl) {
+    const mesLabel = new Date(_inflacionData.inflFecha + 'T12:00:00').toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+    const inflLabel = _simState.inflSrc === 'custom'
+      ? `inflación personalizada ${inflMonthly}% mensual`
+      : `inflación INDEC ${mesLabel}: ${inflMonthly}% mensual`;
+    srcEl.textContent = `Simulación estimativa · ${inflLabel} · No constituye asesoramiento financiero.`;
+  }
+}
+
+function renderSimuladorResults(results, { amount, days, inflMonthly, inflFactor, usdNow, usdEnd }) {
+  const el = document.getElementById('simulador-results');
+  if (!el) return;
+
+  const hasUsd = usdNow > 0 && usdEnd > 0;
+  const best = results[0];
+  const winners = results.filter(r => r.verdict).length;
+  const losers = results.length - winners;
+
+  const fmtARS = (n, forceSign = true) => {
+    const abs = Math.abs(n);
+    const sign = n >= 0 ? (forceSign ? '+' : '') : '-';
+    return `${sign}$${Math.round(abs).toLocaleString('es-AR')}`;
+  };
+  const fmtPct = (n) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
+
+  const usdCallout = hasUsd ? (() => {
+    const movPct = (usdEnd / usdNow - 1) * 100;
+    const bestUsdReturn = best.usdReturn ?? 0;
+    const pos = bestUsdReturn >= 0;
+    return `<div class="sim-usd-callout ${pos ? 'sim-usd-callout-win' : 'sim-usd-callout-lose'}">
+      <div class="sim-usd-callout-label">Rendimiento en USD · dólar ${usdNow.toLocaleString('es-AR')} → ${usdEnd.toLocaleString('es-AR')} (${movPct >= 0 ? '+' : ''}${movPct.toFixed(1)}%)</div>
+      <div class="sim-usd-callout-gain ${pos ? 'sim-gain-pos' : 'sim-gain-neg'}">${pos ? '+' : ''}${bestUsdReturn.toFixed(2)}% en USD</div>
+      <div class="sim-usd-callout-vs">La mejor opción ARS medida en dólares. Ver columna <strong>USD%</strong> en la tabla.</div>
+    </div>`;
+  })() : '';
+
+  el.innerHTML = `
+    <div class="sim-summary-row">
+      <div class="sim-best-card">
+        <div class="sim-best-eyebrow">${best.verdict ? 'Mejor opción en ARS' : 'Menor pérdida real en ARS'}</div>
+        <div class="sim-best-name">${best.name}</div>
+        <div class="sim-best-gain ${best.verdict ? 'sim-gain-pos' : 'sim-gain-neg'}">${fmtARS(best.realGain)} <span class="sim-best-gain-label">ganancia real</span></div>
+        <div class="sim-best-meta">TNA ${best.tna.toFixed(1)}% · ${fmtARS(best.nominalGain)} nominal</div>
+        ${usdCallout}
+      </div>
+      <div class="sim-stats-card">
+        <div class="sim-stat">
+          <span class="sim-stat-val sim-gain-pos">${winners}</span>
+          <span class="sim-stat-lbl">ganan a la inflación</span>
+        </div>
+        <div class="sim-stat">
+          <span class="sim-stat-val sim-gain-neg">${losers}</span>
+          <span class="sim-stat-lbl">pierden vs. inflación</span>
+        </div>
+        <div class="sim-stat">
+          <span class="sim-stat-val">${fmtPct(inflFactor * 100)}</span>
+          <span class="sim-stat-lbl">inflación en ${days}d</span>
+        </div>
+      </div>
+    </div>
+    <div class="sim-table-wrap">
+      <table class="sim-table" id="sim-table">
+        <thead>
+          <tr>
+            <th class="sim-col-logo" aria-hidden="true"></th>
+            <th>Producto</th>
+            <th>Tipo</th>
+            <th class="sim-col-num">TNA / TIR</th>
+            <th class="sim-col-num">Nominal</th>
+            <th class="sim-col-num">Real</th>
+            ${hasUsd ? '<th class="sim-col-num sim-col-usd">Rend. USD</th>' : ''}
+            <th title="Gana o pierde contra la inflación en ARS">vs Inflación</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${results.map(r => {
+            const logoHtml = r.logoSrc
+              ? `<img src="${r.logoSrc}" alt="" class="sim-logo-img" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+              : '';
+            const initials = `<span class="sim-logo-initials" style="background:${r.logoBg || '#888'};${r.logoSrc ? 'display:none' : ''}">${r.logo || '??'}</span>`;
+            const rowClass = r.category === 'usd' ? 'sim-row-usd' : r.verdict ? 'sim-row-win' : 'sim-row-lose';
+            return `<tr class="${rowClass}">
+              <td class="sim-col-logo"><div class="sim-logo">${logoHtml}${initials}</div></td>
+              <td class="sim-name">${r.name}</td>
+              <td class="sim-cat">${SIM_CAT_LABELS[r.category] || r.category}</td>
+              <td class="sim-col-num">${r.tna.toFixed(1)}%</td>
+              <td class="sim-col-num">${fmtARS(r.nominalGain)}</td>
+              <td class="sim-col-num sim-real ${r.verdict ? 'sim-gain-pos' : 'sim-gain-neg'}">${fmtARS(r.realGain)}</td>
+              ${hasUsd && r.usdReturn != null ? `<td class="sim-col-num sim-col-usd ${r.usdReturn >= 0 ? 'sim-gain-pos' : 'sim-gain-neg'}" style="font-weight:700;font-family:var(--font-mono)">${r.usdReturn >= 0 ? '+' : ''}${r.usdReturn.toFixed(2)}%</td>` : hasUsd ? '<td class="sim-col-num sim-col-usd">—</td>' : ''}
+              <td>
+                <span class="sim-verdict ${r.verdict ? 'sim-verdict-win' : 'sim-verdict-lose'}">
+                  ${r.verdict
+                    ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Gana`
+                    : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Pierde`
+                  }
+                </span>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  const tableEl = el.querySelector('#sim-table');
+  if (tableEl) makeSortable(tableEl);
 }
 
 function renderInflacionToggles(container) {

@@ -3028,3 +3028,495 @@ body {
     font-size: 0.68rem;
   }
 }
+
+/* ─── Simulador de Rendimiento Real ─── */
+
+/* ── Formulario ── */
+.simulador-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  align-items: flex-end;
+  background: var(--card-bg);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.simulador-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.simulador-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* Monto con prefijo $ */
+.simulador-input-wrap {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.simulador-input-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+.simulador-prefix {
+  padding: 0 11px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border-light);
+  height: 38px;
+  display: flex;
+  align-items: center;
+  user-select: none;
+}
+
+.simulador-input {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 500;
+  padding: 0 12px;
+  height: 38px;
+  outline: none;
+  width: 148px;
+}
+.simulador-input::-webkit-inner-spin-button,
+.simulador-input::-webkit-outer-spin-button { opacity: 0.4; }
+
+/* Input suelto (días custom / inflación custom) */
+.simulador-custom-input {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  padding: 0 12px;
+  height: 36px;
+  width: 110px;
+  margin-top: 4px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.simulador-custom-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+/* Pills de selección */
+.simulador-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sim-pill {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  white-space: nowrap;
+  font-family: var(--font);
+}
+.sim-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-light);
+}
+.sim-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+[data-theme="dark"] .sim-pill.active { color: var(--bg); }
+
+/* Botón Simular */
+.sim-run-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  white-space: nowrap;
+  align-self: flex-end;
+}
+.sim-run-btn:hover { background: var(--accent-dark); }
+.sim-run-btn:active { transform: scale(0.97); }
+[data-theme="dark"] .sim-run-btn { color: var(--bg); }
+
+/* ── Card de resumen unificada ── */
+.sim-summary-row {
+  display: flex;
+  margin-bottom: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.sim-best-card {
+  flex: 1.4;
+  padding: 20px 24px;
+  border-right: 1px solid var(--border-light);
+  min-width: 0;
+}
+
+.sim-best-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  margin-bottom: 5px;
+}
+
+.sim-best-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-best-gain {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 5px;
+}
+
+.sim-best-gain-label {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--text-tertiary);
+  letter-spacing: 0;
+}
+
+.sim-best-meta {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+}
+
+/* Stats dentro del mismo card */
+.sim-stats-card {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.sim-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 20px 16px;
+  flex: 1;
+  text-align: center;
+  min-width: 0;
+}
+
+.sim-stat + .sim-stat {
+  border-left: 1px solid var(--border-light);
+}
+
+.sim-stat-val {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.sim-stat-lbl {
+  font-size: 0.68rem;
+  font-weight: 400;
+  color: var(--text-tertiary);
+  line-height: 1.3;
+  max-width: 80px;
+}
+
+/* colores de ganancia */
+.sim-gain-pos { color: var(--green); }
+.sim-gain-neg { color: var(--red); }
+
+/* ── Tabla ── */
+.sim-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-sm);
+}
+
+.sim-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+  background: var(--card-bg);
+}
+
+.sim-table thead th {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 10px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s;
+}
+.sim-table thead th:hover { color: var(--accent); }
+
+.sim-table thead th.sim-col-num,
+.sim-table tbody td.sim-col-num { text-align: right; }
+
+.sim-table tbody tr {
+  border-bottom: 1px solid var(--border-light);
+  transition: opacity 0.1s;
+}
+.sim-table tbody tr:last-child { border-bottom: none; }
+.sim-table tbody tr:hover { opacity: 0.88; }
+
+.sim-table tbody td {
+  padding: 9px 10px;
+  color: var(--text);
+  vertical-align: middle;
+}
+
+/* Filas coloreadas (tinte muy sutil) */
+.sim-row-win  { background: var(--green-bg); }
+.sim-row-lose { background: var(--red-bg); }
+[data-theme="dark"] .sim-row-win  { background: rgba(129,201,149, 0.07); }
+[data-theme="dark"] .sim-row-lose { background: rgba(242,139,130, 0.07); }
+
+/* Celda de logo */
+.sim-col-logo { width: 44px; padding: 8px 6px 8px 14px !important; }
+
+.sim-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sim-logo-img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.sim-logo-initials {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+/* Nombre y categoría */
+.sim-name {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-cat {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+/* Celda de ganancia real */
+.sim-real {
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+
+/* Pill de veredicto */
+.sim-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 10px 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.sim-verdict-win  { background: var(--green-bg); color: var(--green); }
+.sim-verdict-lose { background: var(--red-bg);   color: var(--red);   }
+
+/* Estado vacío */
+.sim-empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text-tertiary);
+  font-size: 0.85rem;
+}
+
+/* ── Sección USD ── */
+.simulador-field-usd { flex-basis: 100%; }
+
+.sim-usd-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sim-usd-wrap { flex-shrink: 0; }
+
+.sim-usd-input { width: 120px; }
+
+.sim-usd-prefix {
+  font-size: 0.72rem;
+  white-space: nowrap;
+  padding: 0 8px;
+}
+
+.sim-usd-arrow { flex-shrink: 0; }
+
+.sim-usd-badge {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  background: var(--accent-light);
+  color: var(--accent);
+  border-radius: 4px;
+  padding: 1px 5px;
+  vertical-align: middle;
+  letter-spacing: 0.03em;
+}
+
+.sim-usd-optional {
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+/* Callout USD dentro de la best card */
+.sim-usd-callout {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+}
+.sim-usd-callout-win  { background: var(--green-bg); border-color: var(--green); }
+.sim-usd-callout-lose { background: var(--red-bg);   border-color: var(--red); }
+[data-theme="dark"] .sim-usd-callout-win  { background: rgba(129,201,149,0.1); }
+[data-theme="dark"] .sim-usd-callout-lose { background: rgba(242,139,130,0.1); }
+
+.sim-usd-callout-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+}
+.sim-usd-callout-rate {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+.sim-usd-callout-pct {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-family: var(--font);
+}
+.sim-usd-callout-gain {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 3px 0 2px;
+}
+.sim-usd-callout-vs {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+}
+
+/* Columna USD% */
+.sim-col-usd {
+  border-left: 1px solid var(--border-light);
+  background: rgba(0,0,0,0.015);
+}
+[data-theme="dark"] .sim-col-usd { background: rgba(255,255,255,0.02); }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .simulador-form { padding: 16px 16px 20px; gap: 16px; }
+  .sim-run-btn { width: 100%; justify-content: center; }
+  .sim-summary-row { flex-direction: column; }
+  .sim-best-card { border-right: none; border-bottom: 1px solid var(--border-light); }
+  .sim-stats-card { border-top: none; }
+  .sim-stat { padding: 14px 12px; }
+  .sim-usd-input { width: 100px; }
+}
+
+@media (max-width: 480px) {
+  .sim-table thead th,
+  .sim-table tbody td { padding: 9px 9px; }
+  .sim-name { max-width: 120px; }
+  .sim-best-gain { font-size: 1.3rem; }
+  .sim-stat-val { font-size: 1.1rem; }
+}
