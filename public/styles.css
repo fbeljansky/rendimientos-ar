@@ -3098,7 +3098,14 @@ body {
   width: 148px;
 }
 .simulador-input::-webkit-inner-spin-button,
-.simulador-input::-webkit-outer-spin-button { opacity: 0.4; }
+.simulador-input::-webkit-outer-spin-button,
+.simulador-custom-input::-webkit-inner-spin-button,
+.simulador-custom-input::-webkit-outer-spin-button,
+.sim-usd-input::-webkit-inner-spin-button,
+.sim-usd-input::-webkit-outer-spin-button { display: none; }
+.simulador-input,
+.simulador-custom-input,
+.sim-usd-input { -moz-appearance: textfield; }
 
 /* Input suelto (días custom / inflación custom) */
 .simulador-custom-input {
